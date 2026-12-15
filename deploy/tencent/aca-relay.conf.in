@@ -1,0 +1,60 @@
+# Include only in the HTTPS vhost for nuxusaurora.cn.
+location = /aca { access_log off; return 404; }
+location ^~ /aca/ {
+    access_log off;
+    error_log /dev/null crit;
+    default_type application/json;
+    add_header Cache-Control no-store always;
+    add_header X-Content-Type-Options nosniff always;
+    client_max_body_size 64k;
+    client_body_buffer_size 80k;
+    client_body_timeout 12s;
+    limit_req zone=aca_by_ip burst=12 nodelay;
+    limit_req_status 429;
+    limit_conn aca_concurrent 12;
+    limit_conn_status 429;
+
+    # Match the original request, including any query, before rewriting the prefix.
+    set $aca_route "$request_method:$request_uri";
+    if ($aca_route !~ "^(GET:/aca/v1/models|POST:/aca/v1/chat/completions)/?$") { return 404; }
+    if ($http_origin != "") { return 403; }
+    if ($http_sec_fetch_site !~ "^(|none)$") { return 403; }
+    # Screen malformed requests here. Only the PC can validate the bearer value.
+    if ($http_authorization !~* "^Bearer aca-[a-z0-9_-]{43}$") { return 401; }
+    error_page 401 = @aca_auth;
+    error_page 502 503 504 = @aca_offline;
+
+    proxy_pass https://127.0.0.1:28443/;
+    proxy_ssl_trusted_certificate /etc/nginx/snippets/aca-mobile-ca.pem;
+    proxy_ssl_name @ACA_IP@;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 1;
+    proxy_ssl_protocols TLSv1.2 TLSv1.3;
+    proxy_http_version 1.1;
+    proxy_pass_request_headers off;
+    proxy_set_header Host @ACA_IP@:18443;
+    proxy_set_header Connection "";
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header Content-Type $http_content_type;
+    proxy_set_header Idempotency-Key $http_idempotency_key;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 135s;
+    proxy_send_timeout 15s;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_next_upstream off;
+    proxy_redirect off;
+}
+location @aca_auth {
+    access_log off;
+    default_type application/json;
+    add_header WWW-Authenticate 'Bearer realm="ACA"' always;
+    add_header Cache-Control no-store always;
+    return 401 '{"error":{"message":"ACA API key required","type":"authentication_error","code":401}}';
+}
+location @aca_offline {
+    access_log off;
+    default_type application/json;
+    add_header Cache-Control no-store always;
+    return 503 '{"error":{"message":"ACA is offline","type":"service_unavailable","code":503}}';
+}

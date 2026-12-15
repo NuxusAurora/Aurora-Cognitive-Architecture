@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <style>:root { --mark: #ff874c; }</style>
+  <g fill="none" stroke="var(--mark)" stroke-width="3.1" stroke-linecap="round">
+    <path d="M3 27C9 27 11 8 17 8S24 30 30 30C33 30 36 25 37 21"/>
+    <path d="M3 21C7 21 10 13 14 13C20 13 22 35 28 35"/>
+    <path d="M13 5C19 5 21 25 27 25C32 25 32 15 37 15"/>
+  </g>
+</svg>

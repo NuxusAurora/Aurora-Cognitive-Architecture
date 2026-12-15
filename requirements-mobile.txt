@@ -1,0 +1,9 @@
+# Windows-only phone gateway. No language-model runtime is required.
+torch>=2.8,<3
+numpy>=1.26,<3
+safetensors>=0.4,<1
+psutil>=5.9,<8
+cryptography>=43,<51
+pywin32>=308
+uvicorn>=0.35,<1
+h11>=0.16,<1

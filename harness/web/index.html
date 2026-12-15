@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="在本机使用 ACA，核对记忆来源、运行独立评测并连接语言模型。">
+  <meta name="aca-token" content="__SESSION_TOKEN__">
+  <title>Aurora 记忆工作台</title>
+  <link rel="icon" href="/aurora.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a href="#main" class="skip">跳到工作区</a>
+  <header class="bar">
+    <div class="container bar-inner">
+      <div class="wordmark">
+        <img src="/aurora.svg" width="36" height="36" alt="">Aurora
+      </div>
+      <nav aria-label="主导航">
+        <a href="#home" aria-current="page">工作台</a>
+        <a href="#library">记忆库</a>
+        <a href="#checks">评测</a>
+        <a href="#extensions">扩展</a>
+      </nav>
+      <div class="utilities">
+        <span id="resources">内存 <span id="usage" class="measure"></span></span>
+        <button type="button" class="outline" id="settings" aria-haspopup="dialog">运行设置</button>
+      </div>
+    </div>
+  </header>
+  <noscript>工作台需要 JavaScript 才能操作。也可以在终端运行 python -m harness check 进行隔离评测。</noscript>
+  <div id="notice" class="notice" role="alert" hidden>
+    <span id="notice-text"></span><button type="button" id="dismiss" class="quiet">关闭</button>
+  </div>
+  <main id="main" tabindex="-1">
+    <section id="home" class="workspace container" aria-labelledby="home-title">
+      <div id="stage">
+        <div class="signal" id="signal">
+          <canvas id="wave" aria-hidden="true"></canvas>
+        </div>
+        <h1 id="home-title">想让我记住什么？</h1>
+        <button type="button" id="clear" class="new-chat" hidden>新对话</button>
+      </div>
+      <div id="thread" role="log" aria-label="本次对话" aria-live="polite" tabindex="0" hidden></div>
+      <div class="entry">
+        <div id="working" class="work-status" aria-live="polite"></div>
+        <form id="compose">
+          <label for="prompt" class="visually-hidden">输入陈述或问题</label>
+          <textarea id="prompt" name="prompt" rows="2" maxlength="2000" autocomplete="off" placeholder="告诉我一件事，或问问以前的记忆…" required></textarea>
+          <div class="compose-tools">
+            <button type="button" id="choose" class="model-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="models" aria-describedby="mode-label">切换模型</button>
+            <span id="mode-label" aria-live="polite">ACA 记忆</span>
+            <label id="option" class="toggle"><input type="checkbox" id="readonly" name="query"><span id="option-label">只查询</span></label>
+            <button type="submit" id="send" class="primary" title="Enter 发送" aria-label="发送" aria-keyshortcuts="Enter" disabled><span>发送</span></button>
+            <button type="button" id="cancel-model" class="primary" title="停止" aria-label="停止" hidden><span>停止</span></button>
+          </div>
+        </form>
+        <p id="boundary" class="caption" hidden></p>
+        <div class="suggestions" id="suggestions" aria-label="选择例句"></div>
+      </div>
+    </section>
+    <section class="page container" id="library" aria-labelledby="library-title" hidden>
+      <header class="page-title">
+        <div><h1 id="library-title">记忆库</h1><p id="library-intro">查看从当前权重读出的个人信息、偏好与经历。</p></div>
+        <button type="button" id="refresh" class="outline">重新读取</button>
+      </header>
+      <div class="split">
+        <div class="pane">
+          <form id="search-form" role="search" class="search">
+            <label for="search" class="visually-hidden">搜索记忆</label>
+            <input type="search" id="search" name="search" autocomplete="off" maxlength="120" placeholder="搜索内容或字段">
+            <button type="submit" class="quiet">搜索</button>
+          </form>
+          <div class="inline-heading"><h2>当前记忆</h2><span id="count" class="caption"></span></div>
+          <div id="records" aria-live="polite"></div>
+          <div class="pagination" id="pages" hidden>
+            <button type="button" id="previous" class="outline">上一页</button>
+            <span id="page-number" class="measure"></span>
+            <button type="button" id="next" class="outline">下一页</button>
+          </div>
+        </div>
+        <aside class="aside">
+          <div class="inline-heading"><h2>最近变更</h2><button type="button" class="quiet" id="undo" hidden>撤销</button></div>
+          <div id="revisions"></div>
+          <p id="file-info" class="caption"></p>
+        </aside>
+      </div>
+    </section>
+    <section class="page container" id="checks" aria-labelledby="checks-title" hidden>
+      <header class="page-title">
+        <div><h1 id="checks-title">记忆评测</h1><p>每组使用全新的临时记忆，结束后自动清理。</p></div>
+        <div class="actions">
+          <button type="button" id="export" class="outline" hidden>导出报告</button>
+          <button type="button" id="run-check" class="primary"><span id="run-label">运行全部</span></button>
+          <button type="button" id="cancel-check" class="outline" hidden>停止评测</button>
+        </div>
+      </header>
+      <div class="split reversed">
+        <div id="case-list" class="case-list" role="group" aria-label="评测用例"></div>
+        <div class="pane">
+          <div id="case-progress" aria-live="polite" hidden>
+            <div class="inline-heading"><span id="step-label"></span><span class="measure" id="step-count"></span></div>
+            <progress id="progress" aria-label="当前评测进度"></progress>
+          </div>
+          <div id="check-error" class="error" role="alert"></div>
+          <div id="report" aria-live="polite"></div>
+          <form id="custom" class="form" hidden>
+            <label>学习材料<span class="caption">每行一条，最多 12 条</span>
+              <textarea name="lessons" id="lessons" rows="4" maxlength="3612" placeholder="我的昵称是小禾。"></textarea>
+            </label>
+            <label>问题<input name="question" id="question" maxlength="300" autocomplete="off" placeholder="我的昵称是什么？" required></label>
+            <label>期望值<span class="caption">精确匹配一项，留空表示应当拒答</span>
+              <input name="expected" id="expected" maxlength="300" autocomplete="off" placeholder="小禾">
+            </label>
+            <label class="toggle"><input type="checkbox" id="negative" name="negative">期望否定偏好</label>
+            <p class="caption">导出的报告包含材料和问题原文，请妥善保管。</p>
+            <button type="submit" class="visually-hidden" tabindex="-1">运行自定义用例</button>
+          </form>
+          <div id="steps"></div>
+        </div>
+      </div>
+    </section>
+    <section class="page container" id="extensions" aria-labelledby="extensions-title" hidden>
+      <header class="page-title">
+        <div><h1 id="extensions-title">模型与工具</h1><p>按需连接模型，或用本地工具整理记忆。</p></div>
+        <button type="button" id="connect" class="primary">接入模型</button>
+      </header>
+      <div class="split reversed">
+        <div class="case-list" role="group" aria-label="扩展分类">
+          <button type="button" class="case-button" id="provider-tab" aria-pressed="true">模型连接</button>
+          <button type="button" class="case-button" id="tools-tab" aria-pressed="false">记忆工具</button>
+        </div>
+        <div class="pane">
+          <div id="addon-list"></div>
+          <p id="addon-note" class="caption"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="container foot">
+    <button type="button" id="space" class="quiet"><span id="space-status">独立记忆空间</span></button>
+    <div class="actions">
+      <button type="button" id="motion" class="quiet" aria-pressed="true"><span id="motion-label">暂停动画</span></button>
+      <button type="button" id="guide" class="quiet" aria-haspopup="dialog">使用帮助</button>
+    </div>
+  </footer>
+  <dialog id="models" aria-labelledby="models-title">
+    <div class="dialog-heading"><h2 id="models-title">本次使用</h2><button type="button" data-close class="quiet">关闭</button></div>
+    <div id="model-list"></div>
+    <button id="manage" type="button" class="quiet">管理模型连接</button>
+  </dialog>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <div class="dialog-heading"><h2 id="panel-title"></h2><button type="button" data-close class="quiet">关闭</button></div>
+    <div id="panel-body"></div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <div class="dialog-heading"><h2 id="confirm-title"></h2></div>
+    <p id="confirm-note"></p><blockquote id="confirm-text"></blockquote>
+    <div class="dialog-actions">
+      <button type="button" id="reject" autofocus class="outline">取消</button>
+      <button type="button" id="accept" class="primary">确认</button>
+    </div>
+  </dialog>
+  <dialog id="connection" aria-labelledby="connect-title">
+    <div class="dialog-heading"><h2 id="connect-title">接入模型</h2><button type="button" data-close class="quiet">关闭</button></div>
+    <form id="connect-form" class="form" autocomplete="off">
+      <label>协议<select name="protocol"><option value="chat">Chat Completions</option><option value="responses">Responses</option></select></label>
+      <label>接口地址<input name="base" type="url" maxlength="400" required placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false"></label>
+      <label>模型名<input name="model" required maxlength="120" placeholder="服务提供的模型标识" autocomplete="off" spellcheck="false"></label>
+      <label>API 密钥<span class="caption">无鉴权的本地服务可留空</span>
+        <input name="key" type="password" maxlength="4096" autocomplete="new-password">
+      </label>
+      <p class="caption" id="credential-note">仅本次服务运行期间保留。添加后不会自动发出请求。</p>
+      <p class="error" id="connect-error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" data-close class="outline">取消</button><button type="submit" id="add-connection" class="primary">添加连接</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,5 @@
+numpy>=1.26,<3
+torch==2.8.0
+transformers==4.55.4
+safetensors>=0.4,<1
+psutil>=5.9,<8
